@@ -1,0 +1,176 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id              String   @id @default(cuid())
+  email           String   @unique
+  password        String
+  name            String?
+  photoUrl        String?
+  tier            Tier     @default(BASIC)
+  inviteCode      String   @unique
+  inviteCount     Int      @default(0)
+  points          Int      @default(0)
+  streak          Int      @default(0)
+  lastActive      DateTime?
+  ipAddress       String?
+  country         String?
+  pushToken       String?
+  platform        String?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  analysis        Analysis?
+  chatMessages    ChatMessage[]
+  subscriptions   Subscription[]
+  invitesSent     Invite[]      @relation("InviteSender")
+  invitesReceived Invite[]      @relation("InviteReceiver")
+  taskCompletions TaskCompletion[]
+  heightPredict   HeightPrediction?
+}
+
+enum Tier {
+  BASIC
+  INVITE_BOOST
+  PRO
+}
+
+model Analysis {
+  id              String   @id @default(cuid())
+  userId          String   @unique
+  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  pslLevel        String   // Sub5, LTN, MTN, HTN, Chadlite, Chad
+  pslSubLevel     String   // Low, Mid, High
+  pslScore        Float
+  mindsetScore    Float
+  mindsetLabel    String
+  lifestyleScore  Float
+  lifestyleLabel  String
+  faceFatScore    Float
+  faceFatLabel    String
+  socialScore     Float
+  socialLabel     String
+  growthScore     Float
+  growthLabel     String
+  teaser          String
+  fullAnalysis    String?
+  recommendations Json     @default("[]")
+  testAnswers     Json     @default("[]")
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+}
+
+model HeightPrediction {
+  id              String   @id @default(cuid())
+  userId          String   @unique
+  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  predictedHeight Float
+  unit            String   @default("cm")
+  confidence      Float
+  factors         Json     @default("[]")
+  answers         Json     @default("[]")
+  createdAt       DateTime @default(now())
+}
+
+model ChatMessage {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role      String   // user | assistant
+  content   String
+  createdAt DateTime @default(now())
+}
+
+model Subscription {
+  id          String    @id @default(cuid())
+  userId      String
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  platform    String    // ios | android
+  productId   String
+  receipt     String
+  status      String    @default("active") // active | cancelled | expired
+  startedAt   DateTime  @default(now())
+  expiresAt   DateTime?
+  ipAddress   String?
+  country     String?
+  createdAt   DateTime  @default(now())
+}
+
+model Guide {
+  id          String   @id @default(cuid())
+  title       String
+  content     String
+  category    String
+  tier        String   @default("basic") // basic | invite_boost | pro
+  imageUrl    String?
+  readTime    Int      @default(5)
+  tags        Json     @default("[]")
+  published   Boolean  @default(true)
+  sortOrder   Int      @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model DailyTask {
+  id          String   @id @default(cuid())
+  title       String
+  description String
+  points      Int      @default(10)
+  icon        String
+  category    String
+  active      Boolean  @default(true)
+  sortOrder   Int      @default(0)
+  completions TaskCompletion[]
+}
+
+model TaskCompletion {
+  id        String    @id @default(cuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  taskId    String
+  task      DailyTask @relation(fields: [taskId], references: [id])
+  date      String    // YYYY-MM-DD
+  createdAt DateTime  @default(now())
+
+  @@unique([userId, taskId, date])
+}
+
+model Invite {
+  id          String   @id @default(cuid())
+  senderId    String
+  sender      User     @relation("InviteSender", fields: [senderId], references: [id])
+  receiverId  String
+  receiver    User     @relation("InviteReceiver", fields: [receiverId], references: [id])
+  code        String
+  createdAt   DateTime @default(now())
+
+  @@unique([senderId, receiverId])
+}
+
+model PromoCode {
+  id          String   @id @default(cuid())
+  code        String   @unique
+  type        String   // percent | amount
+  value       Float
+  maxUses     Int      @default(100)
+  usedCount   Int      @default(0)
+  expiresAt   DateTime?
+  active      Boolean  @default(true)
+  createdAt   DateTime @default(now())
+}
+
+model Notification {
+  id          String   @id @default(cuid())
+  title       String
+  body        String
+  type        String   // all | pro | basic
+  scheduledAt DateTime?
+  sentAt      DateTime?
+  createdAt   DateTime @default(now())
+}

@@ -1,0 +1,12 @@
+node_modules/
+.env
+*.env.local
+dist/
+build/
+.expo/
+android/
+ios/
+*.log
+.DS_Store
+coverage/
+prisma/migrations/
